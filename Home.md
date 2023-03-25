@@ -1,5 +1,6 @@
 Welcome to the nx_gamepad wiki!
 
+# Input Events
 Specifications of input events sent from the *FlutterClient* to a *GameServer* can be seen in the following table:
 
 |      Bitmask|    Event Data| Data Type|Sent from|Information|
@@ -13,9 +14,8 @@ Specifications of input events sent from the *FlutterClient* to a *GameServer* c
 |`0b0100_0000`|  left trigger|`1x Float`| Platform|Trigger events are only sent as z when one gets moved.|
 |`0b1000_0000`| right trigger|`1x Float`| Platform|Trigger events are only sent as z when one gets moved.|
 
-Touch events on the *FlutterClient* can vary widely and should issue action requests in order to update the state whenever it is needed. The following tables show how the first three bits are reserved in order to allow for proper synchronizations between a client and server:
-
-### Client
+## Flutter
+Touch events on the *FlutterClient* can vary widely and should issue action requests in order to perform something in a game whenever it is needed. The following table shows how the first four bits are reserved in order to allow for proper synchronizations between a client and server:
 
 |Bitmask Byte [0]|Byte [1]|  Message|Description|
 |---------------:|-------:|:-------:|-----------|
@@ -24,7 +24,8 @@ Touch events on the *FlutterClient* can vary widely and should issue action requ
 |        `0b0101`|     `x`|    state|This bit sequence tells the server to send all necessary information for the requested state and signals it to be changed. Each value for `x` stands for an individual state and could be interpreted as a specific user interface.|
 |        `0b1001`|     `x`|   update|The last bit sequence from a client toggles a frequent update stream for single purpose widgets on or off. The `x` tells which update is meant and should be used, if updating the whole state of a user interface is too expensive.|
 
-### Server
+## Game
+A game needs able to respond to incoming requests with its latest state or ignore them. The following table shows what packets must look like to get processed accordingly on the client:
 
 |Bitmask Byte [0]|Byte [1]|Message|Information|
 |---------------:|-------:|:-----:|-----------|
@@ -34,11 +35,11 @@ Touch events on the *FlutterClient* can vary widely and should issue action requ
 |        `0b1000`|     `x`| update|Frequent stream of data to a specific widget, with `x` as a label to the specific update, and the latest bytes required to change it.|
 |        `0b1100`|     `x`| effect|There is an effect to be performed on the gamepad. The byte `x` stands for a single action like rumble or sound effect.|
 
-The *HomePage* of the *FlutterClient* deals with all incoming UDP messages from a server with streams, and redirects state changes to a separate stream onto the *GamePage*. In order to have a better separation between business logic and views, streams should probably be in their own class, as individual updates need to be funneled through the *HomePage* to the specific part of *GamePage* layout.
+A set up *StreamService* on the *FlutterClient* deals with all incoming UDP messages from a server with streams, and redirects state changes to a separate stream onto the *GamePage*. It is recommended to have a new layout for each state to easily update everything at once.
 
-Furthermore, it is recommended to have a new layout for each state to easily update everything at once. Specific actions, states, and updates have to be implemented on the server side to only send a response, if the current active state on the server allows for it. This should easily be achievable with the state pattern.
+Specific actions, states, and updates have to be implemented on the server side to only send a response, if the currently active state on the server allows for it. This should easily be achievable with the state pattern. Input events from the dpad, joysticks, and triggers are put together into a single packet, since they are all processed at once on the Android platform. This might not be the case for iOS and Linux but it means that the server has to check for all of those events in one cycle, so that a packet consisting of both left and right joystick events, would have `0b_0011_0000` as the first byte and 16 additional bytes for the 4 floating point values.
 
-Input events from the dpad, joysticks, and triggers are put together into a single packet, as on the Android platform they are all processed at once. This might not be the case for iOS and Linux but it means that the server has to check for all of these events in one cycle, so that a packet consisting of both left and right joystick events for example, would have `0b_0011_0000` as the first byte and 16 additional bytes for the 4 floating point values. Lastly, the following list shows all key button events mapped to their specific character which can be received on a server:
+Lastly, the following list shows all key button events mapped to their specific character which can be received on a server:
 
 |     Button| down|   up|
 |:---------:|:---:|:---:|
